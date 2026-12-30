@@ -1,4 +1,4 @@
-import {projectOperations} from "./project-operations.js";
+import {catalogOperations} from "./catalog-operations.js";
 import {seed,validate,aggregate,tree} from "./domain.js";
 import {transform,validateSchema} from "./exporter.js";
 import {layout} from "./graph.js";
@@ -9,7 +9,7 @@ try{graph=layout(project.items,project.root,new Set());totals=aggregate(project.
 try{output=await transform(project)}catch(e){outputError=e.message}
 return {project,graph,totals,refs,errors,output,outputError,schemaErrors:output===null?[]:validateSchema(project.schema,output)};
 }
-export function applyCommand(p,cmd){const {action,...args}=cmd;if(!Object.hasOwn(projectOperations,action))throw Error("Unknown action: "+action);return projectOperations[action](p,args);}
+export function applyCommand(p,cmd){const {action,...args}=cmd;if(!Object.hasOwn(catalogOperations,action))throw Error("Unknown action: "+action);return catalogOperations[action](p,args);}
 export function createApi(store){let queue=Promise.resolve();return async function api(req){const path=new URL(req.url).pathname;try{
 if(path==="/api/health")return json({ok:true,version:1});
 if(path==="/api/openapi.json")return json(openapi);
