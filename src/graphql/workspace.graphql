@@ -1,0 +1,14 @@
+query GetWorkspace {
+  workspace {
+    revision
+    workspace {
+      formatVersion
+      catalog { items { id name category icon description customAttributes recipe { outputItemId outputQuantity craftingDuration craftingStation ingredients { itemId quantity } } } }
+      editorSettings { selectedRootItemId }
+      exportSettings { outputSchema jsonataExpression exportMode }
+    }
+  }
+}
+mutation SelectRootItem($itemId: ID!, $expectedRevision: String!) {
+  selectRootItem(itemId: $itemId, expectedRevision: $expectedRevision) { revision }
+}

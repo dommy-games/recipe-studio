@@ -6,7 +6,9 @@
     "build": "node scripts/build.mjs",
     "test": "node --test",
     "start": "node server/local.js",
-    "dev": "npm run build && node server/local.js"
+    "dev": "npm run build && node server/local.js",
+    "codegen": "graphql-codegen --config codegen.mjs",
+    "prebuild": "npm run codegen"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.2.0",
@@ -28,8 +30,11 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.1",
+    "@graphql-codegen/client-preset": "^7.0.1",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
+    "typescript": "^7.1.2",
     "vite": "^7.0.0"
   }
 }
