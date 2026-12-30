@@ -2,21 +2,8 @@ import {decodeLegacyWorkspace,encodeLegacyWorkspace} from "./workspace-codec.js"
 import {createSampleWorkspace} from "./domain.js";
 import {catalogOperations} from "./catalog-operations.js";
 
-export class RevisionConflict extends Error {
-  constructor(){super("Workspace revision conflict");this.code="REVISION_CONFLICT";}
-}
-
-// Repository contract: read() returns {workspace, revision}; compareAndSwap()
-// atomically saves only when the expected revision still matches.
-export class MemoryWorkspaceRepository {
-  constructor(workspace=null){this.state={workspace:structuredClone(workspace),revision:"initial"};}
-  async read(){return structuredClone(this.state);}
-  async compareAndSwap(workspace,expectedRevision){
-    if(this.state.revision!==expectedRevision)throw new RevisionConflict();
-    this.state={workspace:structuredClone(workspace),revision:crypto.randomUUID()};
-    return structuredClone(this.state);
-  }
-}
+import {RevisionConflict} from "./infrastructure/memory-workspace-repository.js";
+export {RevisionConflict,MemoryWorkspaceRepository} from "./infrastructure/memory-workspace-repository.js";
 
 export class RecipeCatalogService {
   constructor(repository){this.repository=repository;}
