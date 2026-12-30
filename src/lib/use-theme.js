@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
+/** @returns {["light"|"dark",()=>void]} */
 export function useTheme(){
- const [theme,setTheme]=useState(()=>{try{return localStorage.getItem("recipe-studio-theme")==="light"?"light":"dark"}catch{return "dark"}});
+ const [theme,setTheme]=useState(/** @returns {"light"|"dark"} */ ()=>{try{return localStorage.getItem("recipe-studio-theme")==="light"?"light":"dark"}catch{return "dark"}});
  useEffect(()=>{document.documentElement.classList.toggle("dark",theme==="dark");try{localStorage.setItem("recipe-studio-theme",theme)}catch{}},[theme]);
  return [theme,()=>setTheme(t=>t==="dark"?"light":"dark")];
 }

@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/app.jsx",
+    "src/components/master/item-dialog.jsx",
+    "src/components/master/item-master.jsx"
+  ]
+}

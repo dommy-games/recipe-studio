@@ -1,6 +1,7 @@
 import { Braces, Layers, Settings2, Code2, CheckCircle2 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
+/** @type {[string,string,import("lucide-react").LucideIcon][]} */
 const entries = [
   ["json", "JSONプレビュー", Braces],
   ["materials", "原材料集計", Layers],
@@ -11,6 +12,7 @@ const entries = [
 
 // Explicit layout is critical inside a resizable panel: the tab strip must
 // never consume the content's width or height, including narrow panel sizes.
+/** @param {{value:string,onValueChange:(value:string)=>void,errorCount:number,children:import("react").ReactNode}} props */
 export function OutputTabs({value, onValueChange, errorCount, children}) {
   return (
     <Tabs value={value} onValueChange={onValueChange} className="h-full min-h-0 min-w-0 flex-1 flex-col gap-0">
@@ -27,6 +29,7 @@ export function OutputTabs({value, onValueChange, errorCount, children}) {
   );
 }
 
+/** @param {{value:string,children:import("react").ReactNode}} props */
 export function OutputTabPanel({value,children}) {
   return <TabsContent value={value} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">{children}</TabsContent>;
 }

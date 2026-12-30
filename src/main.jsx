@@ -1,4 +1,6 @@
 import {createRoot} from "react-dom/client";
+import {Provider} from "urql";
+import {graphqlClient} from "./graphql/client.js";
 import flowCss from "@xyflow/react/dist/style.css?inline";
 import studioCss from "./style.css?inline";
 import {App,StartupBoundary} from "./app.jsx";
@@ -8,4 +10,4 @@ import {App,StartupBoundary} from "./app.jsx";
  stylesheet.dataset.recipeStudio="theme";
  stylesheet.textContent=flowCss+"\n"+studioCss;
  document.head.appendChild(stylesheet);
- createRoot(document.getElementById("root")).render(<StartupBoundary><App/></StartupBoundary>);
+ createRoot(document.getElementById("root")).render(<StartupBoundary><Provider value={graphqlClient}><App/></Provider></StartupBoundary>);
