@@ -1,5 +1,6 @@
 import {addCatalogIngredient,validateStructuredCatalog} from "./catalog-validation.js";
 
+const exportModes=new Set(["flat","tree","total","custom"]);
 const categories=new Set(["product","component","material"]);
 function requireItem(catalog,id){
   const item=catalog.items.find(i=>i.id===id);
@@ -11,6 +12,7 @@ function update(catalog,id,fn){
   return {...catalog,items:catalog.items.map(i=>i.id===id?fn(i):i)};
 }
 function checked(workspace){
+  if(!exportModes.has(workspace.exportSettings.exportMode))throw Error("Invalid export mode");
   const errors=validateStructuredCatalog(workspace.catalog);
   if(errors.length)throw Error(errors[0]);
   requireItem(workspace.catalog,workspace.editorSettings.selectedRootItemId);
@@ -60,6 +62,6 @@ export const workspaceOperations=Object.freeze({
   },
   updateExportSettings(w,{outputSchema,jsonataExpression,exportMode}){
     const patch=Object.fromEntries(Object.entries({outputSchema,jsonataExpression,exportMode}).filter(([,v])=>v!==undefined));
-    return {...w,exportSettings:{...w.exportSettings,...patch}};
+    return checked({...w,exportSettings:{...w.exportSettings,...patch}});
   }
 });

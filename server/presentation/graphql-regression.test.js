@@ -52,3 +52,23 @@ test("master mutations preserve the recipe root, update shared items, and treat 
  const rootDeleted=await post("deleteItems","itemIds:$i","$i:[ID!]!",{i:[state.root]});
  assert.equal(rootDeleted.status,200);assert.ok(state.items.some(i=>i.id===state.root));
 });
+
+test("invalid export mode is rejected before persistence through service and GraphQL",async()=>{
+ const repository=new MemoryWorkspaceRepository();
+ const service=new RecipeCatalogService(repository);
+ const api=createGraphqlApi(service);
+ const initial=await service.read();
+ const saved=await service.updateExportSettings({exportMode:"tree"},initial.revision);
+ for(const exportMode of [null,"invalid"]){
+  await assert.rejects(service.updateExportSettings({exportMode},saved.revision),/Invalid export mode/);
+  const response=await api.fetch(new Request("http://local/api/graphql",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:"mutation($r:String!,$m:String){updateExportSettings(expectedRevision:$r,exportMode:$m){revision workspace{exportSettings{exportMode}}}}",variables:{r:saved.revision,m:exportMode}})}));
+  assert.ok((await response.json()).errors?.length);
+  assert.deepEqual(await service.read(),saved);
+  assert.deepEqual(await repository.read(),saved);
+ }
+ await assert.rejects(service.replaceWorkspace({workspace:{...saved.workspace,exportSettings:{...saved.workspace.exportSettings,exportMode:null}}},saved.revision),/Invalid export mode/);
+ assert.deepEqual(await repository.read(),saved);
+ const next=await service.updateExportSettings({jsonataExpression:null},saved.revision);
+ assert.equal(next.workspace.exportSettings.exportMode,"tree");
+ assert.equal(next.workspace.exportSettings.jsonataExpression,null);
+});
