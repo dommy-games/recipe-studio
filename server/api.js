@@ -1,14 +1,9 @@
 import {catalogOperations} from "./catalog-operations.js";
-import {createSampleWorkspace,validateRecipeCatalog,calculateMaterialRequirements,expandRecipeTree} from "./domain.js";
-import {transform,validateSchema} from "./exporter.js";
-import {layout} from "./graph.js";
+import {createSampleWorkspace,calculateMaterialRequirements,expandRecipeTree} from "./domain.js";
+import {transform} from "./exporter.js";
+import {snapshot} from "./application/workspace-view.js";
 const json=(data,status=200)=>Response.json(data,{status,headers:{"cache-control":"no-store"}});
-export async function snapshot(project){let output=null,outputError="",graph={nodes:[],edges:[]},totals=[];const errors=validateRecipeCatalog(project.items),refs={};
-for(const i of project.items)for(const e of i.ingredients)refs[e.id]=(refs[e.id]||0)+1;
-try{graph=layout(project.items,project.root,new Set());totals=calculateMaterialRequirements(project.items,project.root)}catch(e){errors.push(e.message)}
-try{output=await transform(project)}catch(e){outputError=e.message}
-return {project,graph,totals,refs,errors,output,outputError,schemaErrors:output===null?[]:validateSchema(project.schema,output)};
-}
+export {snapshot};
 export function applyCommand(p,cmd){const {action,...args}=cmd;if(!Object.hasOwn(catalogOperations,action))throw Error("Unknown action: "+action);return catalogOperations[action](p,args);}
 export function createApi(store){let queue=Promise.resolve();return async function api(req){const path=new URL(req.url).pathname;try{
 if(path==="/api/health")return json({ok:true,version:1});

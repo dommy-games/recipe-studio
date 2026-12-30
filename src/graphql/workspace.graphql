@@ -1,14 +1,44 @@
-query GetWorkspace {
+fragment WorkspaceSnapshot on WorkspaceState {
+  revision
+  derived { graph { nodes { id type position { x y } data draggable } edges { id source target type style } } totals { id name quantity } refs errors output outputError schemaErrors }
   workspace {
-    revision
-    workspace {
-      formatVersion
-      catalog { items { id name category icon description customAttributes recipe { outputItemId outputQuantity craftingDuration craftingStation ingredients { itemId quantity } } } }
-      editorSettings { selectedRootItemId }
-      exportSettings { outputSchema jsonataExpression exportMode }
-    }
+    formatVersion
+    catalog { items { id name category icon description customAttributes recipe { outputItemId outputQuantity craftingDuration craftingStation ingredients { itemId quantity } } } }
+    editorSettings { selectedRootItemId }
+    exportSettings { outputSchema jsonataExpression exportMode }
   }
 }
+query GetWorkspace { workspace { ...WorkspaceSnapshot } }
+mutation ReplaceWorkspace($workspace: WorkspaceInput!, $expectedRevision: String!) {
+  replaceWorkspace(workspace: $workspace, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation CreateItem($item: ItemInput!, $outputItemId: ID, $quantity: Float! = 1, $preserveRoot: Boolean! = false, $expectedRevision: String!) {
+  createItem(item: $item, outputItemId: $outputItemId, quantity: $quantity, preserveRoot: $preserveRoot, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation UpdateItem($itemId: ID!, $patch: ItemPatch!, $expectedRevision: String!) {
+  updateItem(itemId: $itemId, patch: $patch, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation UpdateExportSettings($outputSchema: JSON, $jsonataExpression: String, $exportMode: String, $expectedRevision: String!) {
+  updateExportSettings(outputSchema: $outputSchema, jsonataExpression: $jsonataExpression, exportMode: $exportMode, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
 mutation SelectRootItem($itemId: ID!, $expectedRevision: String!) {
-  selectRootItem(itemId: $itemId, expectedRevision: $expectedRevision) { revision }
+  selectRootItem(itemId: $itemId, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation AddIngredient($outputItemId: ID!, $ingredientItemId: ID!, $quantity: Float! = 1, $expectedRevision: String!) {
+  addIngredient(outputItemId: $outputItemId, ingredientItemId: $ingredientItemId, quantity: $quantity, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation UpdateIngredientQuantity($outputItemId: ID!, $ingredientItemId: ID!, $quantity: Float!, $expectedRevision: String!) {
+  updateIngredientQuantity(outputItemId: $outputItemId, ingredientItemId: $ingredientItemId, quantity: $quantity, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation RemoveIngredient($outputItemId: ID!, $ingredientItemId: ID!, $expectedRevision: String!) {
+  removeIngredient(outputItemId: $outputItemId, ingredientItemId: $ingredientItemId, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation DeleteItem($itemId: ID!, $expectedRevision: String!) {
+  deleteItem(itemId: $itemId, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation DeleteItems($itemIds: [ID!]!, $expectedRevision: String!) {
+  deleteItems(itemIds: $itemIds, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
+}
+mutation UpdateItemCategories($itemIds: [ID!]!, $category: String!, $expectedRevision: String!) {
+  updateItemCategories(itemIds: $itemIds, category: $category, expectedRevision: $expectedRevision) { ...WorkspaceSnapshot }
 }

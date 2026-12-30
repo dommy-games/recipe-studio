@@ -1,11 +1,19 @@
 import {createSchema, createYoga} from "graphql-yoga";
 import {GraphQLScalarType, valueFromASTUntyped, GraphQLError} from "graphql";
 import {RevisionConflict} from "../application/workspace-repository.js";
+import {snapshot} from "../application/workspace-view.js";
+import {encodeLegacyWorkspace} from "../workspace-codec.js";
 
 export const typeDefs = `
 scalar JSON
 type Query { workspace: WorkspaceState! }
-type WorkspaceState { revision: String!, workspace: Workspace! }
+type WorkspaceState { revision: String!, workspace: Workspace!, derived: WorkspaceDerived! }
+type WorkspaceDerived { graph: RecipeGraph!, totals: [MaterialRequirement!]!, refs: JSON!, errors: [String!]!, output: JSON, outputError: String!, schemaErrors: [String!]! }
+type MaterialRequirement { id: ID!, name: String!, quantity: Float! }
+type RecipeGraph { nodes: [RecipeGraphNode!]!, edges: [RecipeGraphEdge!]! }
+type GraphPosition { x: Float!, y: Float! }
+type RecipeGraphNode { id: ID!, type: String!, position: GraphPosition!, data: JSON!, draggable: Boolean! }
+type RecipeGraphEdge { id: ID!, source: ID!, target: ID!, type: String!, style: JSON! }
 type Workspace { formatVersion: Int!, catalog: RecipeCatalog!, editorSettings: EditorSettings!, exportSettings: ExportSettings! }
 type RecipeCatalog { items: [Item!]! }
 type Item { id: ID!, name: String!, category: String!, icon: String, description: String, customAttributes: JSON, recipe: Recipe! }
@@ -43,5 +51,5 @@ export function createGraphqlApi(service){
     catch(error){ if(error instanceof RevisionConflict) throw new GraphQLError("Workspace revision conflict",{extensions:{code:"REVISION_CONFLICT"}}); throw error; }
   };
   const operations=["replaceWorkspace","createItem","updateItem","updateExportSettings","selectRootItem","addIngredient","updateIngredientQuantity","removeIngredient","deleteItem","deleteItems","updateItemCategories"];
-  return createYoga({graphqlEndpoint:"/api/graphql",schema:createSchema({typeDefs,resolvers:{JSON:JSONScalar,Query:{workspace:()=>service.read()},Mutation:Object.fromEntries(operations.map(name=>[name,mutate(name)]))}})});
+  return createYoga({graphqlEndpoint:"/api/graphql",schema:createSchema({typeDefs,resolvers:{JSON:JSONScalar,WorkspaceState:{derived:state=>snapshot(encodeLegacyWorkspace(state.workspace))},Query:{workspace:()=>service.read()},Mutation:Object.fromEntries(operations.map(name=>[name,mutate(name)]))}})});
 }
