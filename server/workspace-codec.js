@@ -13,11 +13,11 @@ export function decodeLegacyWorkspace(raw){
 }
 
 function decodeLegacyItem(raw){
-  const {output,time,station,ingredients,attributes,...item}=raw;
+  const {id,name,category,icon,description,output,time,station,ingredients,attributes,...legacyExtensions}=raw;
   return {
-    ...item,
+    id,name,category,icon,description,legacyExtensions,
     customAttributes:attributes,
-    recipe:decodeLegacyRecipe(item.id,{output,time,station,ingredients})
+    recipe:decodeLegacyRecipe(id,{output,time,station,ingredients})
   };
 }
 
@@ -34,9 +34,10 @@ export function encodeLegacyWorkspace(workspace){
   };
 }
 
-function encodeLegacyItem({recipe,customAttributes,...item}){
+function encodeLegacyItem({recipe,customAttributes,legacyExtensions,...item}){
   if(recipe.outputItemId!==item.id)throw new Error("Recipe output item must match its owning item");
   return {
+    ...legacyExtensions,
     ...item,
     attributes:customAttributes,
     ...encodeLegacyRecipe(recipe)

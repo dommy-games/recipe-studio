@@ -3,7 +3,8 @@ fragment WorkspaceSnapshot on WorkspaceState {
   derived { graph { nodes { id type position { x y } data draggable } edges { id source target type style } } totals { id name quantity } refs errors output outputError schemaErrors }
   workspace {
     formatVersion
-    catalog { items { id name category icon description customAttributes recipe { outputItemId outputQuantity craftingDuration craftingStation ingredients { itemId quantity } } } }
+    legacyExtensions
+    catalog { items { id name category icon description customAttributes legacyExtensions recipe { outputItemId outputQuantity craftingDuration craftingStation ingredients { itemId quantity legacyExtensions } } } }
     editorSettings { selectedRootItemId }
     exportSettings { outputSchema jsonataExpression exportMode }
   }

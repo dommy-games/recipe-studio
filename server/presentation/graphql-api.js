@@ -14,18 +14,18 @@ type RecipeGraph { nodes: [RecipeGraphNode!]!, edges: [RecipeGraphEdge!]! }
 type GraphPosition { x: Float!, y: Float! }
 type RecipeGraphNode { id: ID!, type: String!, position: GraphPosition!, data: JSON!, draggable: Boolean! }
 type RecipeGraphEdge { id: ID!, source: ID!, target: ID!, type: String!, style: JSON! }
-type Workspace { formatVersion: Int!, catalog: RecipeCatalog!, editorSettings: EditorSettings!, exportSettings: ExportSettings! }
+type Workspace { formatVersion: Int!, catalog: RecipeCatalog!, editorSettings: EditorSettings!, exportSettings: ExportSettings!, legacyExtensions: JSON }
 type RecipeCatalog { items: [Item!]! }
-type Item { id: ID!, name: String!, category: String!, icon: String, description: String, customAttributes: JSON, recipe: Recipe! }
+type Item { id: ID!, name: String!, category: String!, icon: String, description: String, customAttributes: JSON, legacyExtensions: JSON, recipe: Recipe! }
 type Recipe { outputItemId: ID!, outputQuantity: Float!, craftingDuration: Float!, craftingStation: String!, ingredients: [Ingredient!]! }
-type Ingredient { itemId: ID!, quantity: Float! }
+type Ingredient { itemId: ID!, quantity: Float!, legacyExtensions: JSON }
 type EditorSettings { selectedRootItemId: ID! }
 type ExportSettings { outputSchema: JSON, jsonataExpression: String, exportMode: String! }
-input IngredientInput { itemId: ID!, quantity: Float! }
+input IngredientInput { itemId: ID!, quantity: Float!, legacyExtensions: JSON }
 input RecipeInput { outputItemId: ID!, outputQuantity: Float!, craftingDuration: Float!, craftingStation: String!, ingredients: [IngredientInput!]! }
 input RecipePatch { outputQuantity: Float, craftingDuration: Float, craftingStation: String }
-input ItemInput { id: ID!, name: String!, category: String, icon: String, description: String, customAttributes: JSON, recipe: RecipeInput }
-input ItemPatch { name: String, category: String, icon: String, description: String, customAttributes: JSON, recipe: RecipePatch }
+input ItemInput { id: ID!, name: String!, category: String, icon: String, description: String, customAttributes: JSON, legacyExtensions: JSON, recipe: RecipeInput }
+input ItemPatch { name: String, category: String, icon: String, description: String, customAttributes: JSON, legacyExtensions: JSON, recipe: RecipePatch }
 input CatalogInput { items: [ItemInput!]! }
 input EditorSettingsInput { selectedRootItemId: ID! }
 input ExportSettingsInput { outputSchema: JSON, jsonataExpression: String, exportMode: String! }
@@ -51,5 +51,5 @@ export function createGraphqlApi(service){
     catch(error){ if(error instanceof RevisionConflict) throw new GraphQLError("Workspace revision conflict",{extensions:{code:"REVISION_CONFLICT"}}); throw error; }
   };
   const operations=["replaceWorkspace","createItem","updateItem","updateExportSettings","selectRootItem","addIngredient","updateIngredientQuantity","removeIngredient","deleteItem","deleteItems","updateItemCategories"];
-  return createYoga({graphqlEndpoint:"/api/graphql",schema:createSchema({typeDefs,resolvers:{JSON:JSONScalar,WorkspaceState:{derived:state=>snapshot(encodeLegacyWorkspace(state.workspace))},Query:{workspace:()=>service.read()},Mutation:Object.fromEntries(operations.map(name=>[name,mutate(name)]))}})});
+  return createYoga({graphqlEndpoint:"/api/graphql",schema:createSchema({typeDefs,resolvers:{JSON:JSONScalar,Item:{legacyExtensions:({id,name,category,icon,description,customAttributes,recipe,legacyExtensions,...extra})=>({...extra,...legacyExtensions})},Ingredient:{legacyExtensions:({itemId,quantity,legacyExtensions,...extra})=>({...extra,...legacyExtensions})},WorkspaceState:{derived:state=>snapshot(encodeLegacyWorkspace(state.workspace))},Query:{workspace:()=>service.read()},Mutation:Object.fromEntries(operations.map(name=>[name,mutate(name)]))}})});
 }

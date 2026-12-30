@@ -34,3 +34,40 @@ test("GraphQL rejects missing revision without modifying state",async()=>{
   assert.ok(result.errors?.length);
   assert.deepEqual(await service.read(),before);
 });
+
+test("GraphQL round trips workspace and item extensions through replacement",async()=>{
+  const {request,service}=setup();
+  const initial=await service.read();
+  const workspace=structuredClone(initial.workspace);
+  workspace.legacyExtensions={source:"legacy",nested:{enabled:true}};
+  workspace.catalog.items[0].legacyExtensions={externalId:"external-1",metadata:[1,2]};
+  const ingredient=workspace.catalog.items.flatMap(i=>i.recipe.ingredients)[0];
+  ingredient.legacyExtensions={note:"legacy ingredient"};
+  const fields="revision workspace { formatVersion legacyExtensions catalog { items { id name category icon description customAttributes legacyExtensions recipe { outputItemId outputQuantity craftingDuration craftingStation ingredients { itemId quantity legacyExtensions } } } } editorSettings { selectedRootItemId } exportSettings { outputSchema jsonataExpression exportMode } }";
+  const mutation="mutation($workspace:WorkspaceInput!,$rev:String!){ replaceWorkspace(workspace:$workspace,expectedRevision:$rev){ "+fields+" } }";
+  const first=await request(mutation,{workspace,rev:initial.revision});
+  assert.equal(first.errors,undefined,JSON.stringify(first));
+  const read=await request("{ workspace { "+fields+" } }");
+  assert.equal(read.errors,undefined,JSON.stringify(read));
+  const state=read.data.workspace;
+  assert.deepEqual(state.workspace.legacyExtensions,workspace.legacyExtensions);
+  assert.deepEqual(state.workspace.catalog.items[0].legacyExtensions,workspace.catalog.items[0].legacyExtensions);
+  assert.deepEqual(state.workspace.catalog.items.flatMap(i=>i.recipe.ingredients)[0].legacyExtensions,ingredient.legacyExtensions);
+  const second=await request(mutation,{workspace:state.workspace,rev:state.revision});
+  assert.equal(second.errors,undefined,JSON.stringify(second));
+  assert.deepEqual(second.data.replaceWorkspace.workspace,state.workspace);
+});
+
+test("GraphQL preserves extensions from previously stored structured items",async()=>{
+  const {request,service}=setup();
+  const initial=await service.read();
+  const workspace=structuredClone(initial.workspace);
+  workspace.catalog.items[0].oldMetadata={value:42};
+  workspace.catalog.items.flatMap(i=>i.recipe.ingredients)[0].oldNote="keep";
+  await service.replaceWorkspace({workspace},initial.revision);
+  const result=await request("{ workspace { workspace { catalog { items { legacyExtensions recipe { ingredients { legacyExtensions } } } } } } }");
+  assert.equal(result.errors,undefined,JSON.stringify(result));
+  const items=result.data.workspace.workspace.catalog.items;
+  assert.deepEqual(items[0].legacyExtensions.oldMetadata,{value:42});
+  assert.equal(items.flatMap(i=>i.recipe.ingredients)[0].legacyExtensions.oldNote,"keep");
+});
