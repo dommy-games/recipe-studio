@@ -38,3 +38,18 @@ test("output tabs have separate tab panels and explicit vertical layout",async()
   assert.match(html,/role="tabpanel"/);
  }finally{await vite.close()}
 });
+
+test("item master renders Mira table with separate edit and recipe actions",async()=>{
+ const vite=await createServer({optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},appType:"custom"});
+ try{
+  const {ItemMaster}=await vite.ssrLoadModule("/src/components/master/item-master.jsx");
+  const {seed}=await import("../server/domain.js");
+  const html=renderToStaticMarkup(createElement(ItemMaster,{items:seed().items,refs:{steel_ingot:2},onCommand:()=>{},onOpenRecipe:()=>{},ItemIcon:()=>null}));
+  assert.match(html,/aria-label="アイテムマスター一覧"/);
+  assert.match(html,/steel_sword/);
+  assert.match(html,/鋼鉄の剣 を編集/);
+  assert.match(html,/鋼鉄の剣 のレシピを開く/);
+  assert.match(html,/aria-label="表示中の行をすべて選択"/);
+  assert.match(html,/10 件中 1–10 件を表示/);
+ }finally{await vite.close()}
+});

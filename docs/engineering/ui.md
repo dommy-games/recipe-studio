@@ -29,3 +29,9 @@ private hosting ではスタイルシートの別HTTP取得に失敗したこと
 - Neutral の既存セマンティック変数のみを調整する。カード境界と接続ハンドルは `ring`、選択リングは `primary` を使用する。グリッドは補助情報のため控えめにする。
 - WCAG 2.2 の [1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) と [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) を参考に、ノードの通常テキストは 4.5:1 以上、意味のある境界・選択状態・接続線は 3:1 以上を目標とする。テーマ値の回帰テストを追加する。全UIのWCAG適合を保証するものではない。
 - リサイズパネル内のタブは縦方向のレイアウトを明示し、タブバーは固定の高さ、本文は残り領域を使用する。Radix の `data-orientation` と `data-state` を利用する。各タブに対応するパネルを定義し、実画面で領域の寸法・スクロール・切替を確認する。
+
+## マスターデータ管理
+
+- マスター管理は独立したTable画面（shadcn/ui Radix Mira Table / Checkbox + TanStack Table）。レシピ画面の左側は素材選択・ドラッグ用の参照リストとする。
+- マスターの作成・編集はDialogで確定し、レシピ設定と混在させない。IDは変更不可。編集保存時にはレシピの依存関係を上書きしない。
+- 行選択は安定したアイテムIDを使用し、絞り込み変更時は解除する。削除は対象と参照への影響を確認してからAPIへ送信する。

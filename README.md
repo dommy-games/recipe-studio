@@ -53,3 +53,12 @@ MCPサーバーは未実装。上記HTTP APIを呼ぶツールとして追加可
 ## 開発規約
 
 [AGENTS.md](AGENTS.md) を工程別ガイドの索引として使用します。UI実装では [UI実装規約](docs/engineering/ui.md) に従い、独自CSSは原則禁止、shadcn/ui Mira＋React Flow UI＋Tailwind標準ユーティリティを優先します。CSS規約は `npm test` で検証します。
+
+## アイテムマスター
+
+起動時のアイテムマスター画面から検索、カテゴリ絞り込み、ソート、ページング、作成、編集、削除ができます。行選択によるカテゴリ一括変更・一括削除も利用できます。各行の「レシピ」で対象アイテムのレシピエディタを開きます。アイテムIDの変更は対象外です。
+
+追加のRESTコマンド（既存 `POST /api/commands`）:
+- `{"action":"bulkSetCategory","ids":["iron_ore","coal"],"category":"material"}`
+- `{"action":"bulkDeleteItems","ids":["fiber","copper_ore"]}` — 他レシピからの参照も削除。最後の1件は削除できません。
+- マスターから `addItem` を送信するとき `"preserveRoot":true` を指定すると、現在のレシピルートを維持します。
