@@ -44,7 +44,7 @@ test("item master renders Mira table with separate edit and recipe actions",asyn
  try{
   const {ItemMaster}=await vite.ssrLoadModule("/src/components/master/item-master.jsx");
   const {seed}=await import("../server/domain.js");
-  const html=renderToStaticMarkup(createElement(ItemMaster,{items:seed().items,refs:{steel_ingot:2},onCommand:()=>{},onOpenRecipe:()=>{},ItemIcon:()=>null}));
+  const html=renderToStaticMarkup(createElement(ItemMaster,{items:seed().items,refs:{steel_ingot:2},onMutation:()=>{},onOpenRecipe:()=>{},ItemIcon:()=>null}));
   assert.match(html,/aria-label="アイテムマスター一覧"/);
   assert.match(html,/steel_sword/);
   assert.match(html,/鋼鉄の剣 を編集/);

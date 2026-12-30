@@ -1,12 +1,13 @@
 import {useEffect,useRef} from "react";
 import {ReactFlow,ReactFlowProvider,Background,Controls,MiniMap,useReactFlow,useNodesInitialized,useStore} from "@xyflow/react";
 
+/** @param {{rootId?:string,fitRequest:number}} props */
 function FitOnReady({rootId,fitRequest}) {
   const flow=useReactFlow();
   const initialized=useNodesInitialized();
   const width=useStore(s=>s.width);
   const height=useStore(s=>s.height);
-  const lastFit=useRef(null);
+  const lastFit=useRef(/** @type {string|null} */ (null));
 
   useEffect(()=>{
     const key=JSON.stringify([rootId,fitRequest]);
@@ -21,6 +22,7 @@ function FitOnReady({rootId,fitRequest}) {
   return null;
 }
 
+/** @param {import("@xyflow/react").ReactFlowProps<import("../graphql/graph-view.js").RecipeFlowNode,import("@xyflow/react").Edge> & {theme:"light"|"dark",rootId?:string,fitRequest:number,nodes:import("../graphql/graph-view.js").RecipeFlowNode[],edges:import("@xyflow/react").Edge[]}} props */
 export function RecipeCanvas({theme,rootId,fitRequest,nodes,edges,...handlers}) {
   return <div role="region" aria-label="レシピツリー" className="relative h-full w-full min-h-0 min-w-0">
     <ReactFlowProvider>

@@ -1,40 +1,49 @@
 import {graphqlClient} from "./graphql/client.js";
 import * as docs from "./graphql/generated/graphql";
-import {toEditorSnapshot,toWorkspaceInput} from "./graphql/workspace-view.js";
+import {toEditorSnapshot} from "./graphql/workspace-view.js";
 
+/** @type {import("../server/workspace-codec.js").LegacyWorkspace} */
 export const emptyProject={version:1,root:"",items:[],schema:"{}",expression:"$",mode:"flat"};
-function result(response,key){
-  if(response.error)throw response.error;
-  return toEditorSnapshot(response.data[key]);
-}
+
 export async function getProject(){
-  return result(await graphqlClient.query(docs.GetWorkspaceDocument,{}).toPromise(),"workspace");
+  const response=await graphqlClient.query(docs.GetWorkspaceDocument,{}).toPromise();
+  if(response.error)throw response.error;
+  if(!response.data)throw Error("Missing workspace response");
+  return toEditorSnapshot(response.data.workspace);
 }
-export async function command(cmd,expectedRevision){
-  const {action,id,parent,child,quantity,ids,category,patch,item,project,preserveRoot}=cmd;
-  let key,document,variables;
-  switch(action){
-    case "replace": key="replaceWorkspace"; document=docs.ReplaceWorkspaceDocument; variables={workspace:toWorkspaceInput(project)}; break;
-    case "setRoot": key="selectRootItem"; document=docs.SelectRootItemDocument; variables={itemId:id}; break;
-    case "addItem": {
-      const {attributes,output,time,station,ingredients,...fields}=item;
-      const input={...fields,customAttributes:attributes};
-      if(output!==undefined||time!==undefined||station!==undefined||ingredients!==undefined)input.recipe={outputItemId:item.id,outputQuantity:output??1,craftingDuration:time??0,craftingStation:station??"",ingredients:(ingredients??[]).map(({id,quantity,...legacyExtensions})=>({itemId:id,quantity,legacyExtensions}))};
-      key="createItem"; document=docs.CreateItemDocument; variables={item:input,outputItemId:parent,quantity,preserveRoot}; break;
-    }
-    case "updateItem": {
-      const {output,time,station,attributes,...fields}=patch;
-      const recipe={outputQuantity:output,craftingDuration:time,craftingStation:station};
-      key="updateItem"; document=docs.UpdateItemDocument; variables={itemId:id,patch:{...fields,customAttributes:attributes,recipe}}; break;
-    }
-    case "addIngredient": key="addIngredient"; document=docs.AddIngredientDocument; variables={outputItemId:parent,ingredientItemId:child,quantity}; break;
-    case "setQuantity": key="updateIngredientQuantity"; document=docs.UpdateIngredientQuantityDocument; variables={outputItemId:parent,ingredientItemId:child,quantity}; break;
-    case "removeIngredient": key="removeIngredient"; document=docs.RemoveIngredientDocument; variables={outputItemId:parent,ingredientItemId:child}; break;
-    case "deleteItem": key="deleteItem"; document=docs.DeleteItemDocument; variables={itemId:id}; break;
-    case "bulkDeleteItems": key="deleteItems"; document=docs.DeleteItemsDocument; variables={itemIds:ids}; break;
-    case "bulkSetCategory": key="updateItemCategories"; document=docs.UpdateItemCategoriesDocument; variables={itemIds:ids,category}; break;
-    case "configureExport": key="updateExportSettings"; document=docs.UpdateExportSettingsDocument; variables={outputSchema:cmd.schema,jsonataExpression:cmd.expression,exportMode:cmd.mode}; break;
-    default: throw Error("Unknown editor operation: "+action);
-  }
-  return result(await graphqlClient.mutation(document,{...variables,expectedRevision}).toPromise(),key);
+/**
+ * @template {Record<string,import("./graphql/generated/graphql").WorkspaceSnapshotFragment>} T
+ * @template {{expectedRevision:string}} V
+ * @param {import("@graphql-typed-document-node/core").TypedDocumentNode<T,V>} document
+ * @param {V} variables
+ */
+export async function mutate(document,variables){
+  const response=await graphqlClient.mutation(document,variables).toPromise();
+  if(response.error)throw response.error;
+  if(!response.data)throw Error("Missing mutation response");
+  return toEditorSnapshot(Object.values(response.data)[0]);
 }
+
+// Bind generated variable types before operations enter the editor queue.
+/** @param {Omit<import("./graphql/generated/graphql").ReplaceWorkspaceMutationVariables,"expectedRevision">} variables */
+export function replaceWorkspace(variables){return (/** @type {string} */ revision)=>mutate(docs.ReplaceWorkspaceDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").CreateItemMutationVariables,"expectedRevision">} variables */
+export function createItem(variables){return (/** @type {string} */ revision)=>mutate(docs.CreateItemDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").UpdateItemMutationVariables,"expectedRevision">} variables */
+export function updateItem(variables){return (/** @type {string} */ revision)=>mutate(docs.UpdateItemDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").UpdateExportSettingsMutationVariables,"expectedRevision">} variables */
+export function updateExportSettings(variables){return (/** @type {string} */ revision)=>mutate(docs.UpdateExportSettingsDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").SelectRootItemMutationVariables,"expectedRevision">} variables */
+export function selectRootItem(variables){return (/** @type {string} */ revision)=>mutate(docs.SelectRootItemDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").AddIngredientMutationVariables,"expectedRevision">} variables */
+export function addIngredient(variables){return (/** @type {string} */ revision)=>mutate(docs.AddIngredientDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").UpdateIngredientQuantityMutationVariables,"expectedRevision">} variables */
+export function updateIngredientQuantity(variables){return (/** @type {string} */ revision)=>mutate(docs.UpdateIngredientQuantityDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").RemoveIngredientMutationVariables,"expectedRevision">} variables */
+export function removeIngredient(variables){return (/** @type {string} */ revision)=>mutate(docs.RemoveIngredientDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").DeleteItemMutationVariables,"expectedRevision">} variables */
+export function deleteItem(variables){return (/** @type {string} */ revision)=>mutate(docs.DeleteItemDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").DeleteItemsMutationVariables,"expectedRevision">} variables */
+export function deleteItems(variables){return (/** @type {string} */ revision)=>mutate(docs.DeleteItemsDocument,{...variables,expectedRevision:revision});}
+/** @param {Omit<import("./graphql/generated/graphql").UpdateItemCategoriesMutationVariables,"expectedRevision">} variables */
+export function updateItemCategories(variables){return (/** @type {string} */ revision)=>mutate(docs.UpdateItemCategoriesDocument,{...variables,expectedRevision:revision});}

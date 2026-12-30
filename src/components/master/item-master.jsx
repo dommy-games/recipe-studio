@@ -1,3 +1,4 @@
+import * as operations from "../../client.js";
 import { useMemo, useState } from "react";
 import { flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, Workflow } from "lucide-react";
@@ -11,21 +12,27 @@ import { ItemDialog } from "./item-dialog";
 
 const selectClass="h-8 rounded-md border border-input bg-input/20 px-2 text-sm focus-visible:outline-ring dark:bg-input/30";
 const collator=new Intl.Collator("ja",{numeric:true,sensitivity:"base"});
+/** @typedef {import("../../../server/workspace-codec.js").LegacyItem} LegacyItem */
+/** @typedef {import("./item-dialog.jsx").MasterMutation} MasterMutation */
+/** @param {import("@tanstack/react-table").Row<LegacyItem>} a @param {import("@tanstack/react-table").Row<LegacyItem>} b @param {string} id */
 const sortText=(a,b,id)=>collator.compare(String(a.getValue(id)??""),String(b.getValue(id)??""));
 
+/** @param {{column:import("@tanstack/react-table").Column<LegacyItem,unknown>,label:string}} props */
 function SortHeader({column,label}) {
   const order=column.getIsSorted(), Icon=order==="asc"?ArrowUp:order==="desc"?ArrowDown:ChevronsUpDown;
   return <Button variant="ghost" className="px-0 text-sm" onClick={()=>column.toggleSorting(order==="asc")} aria-label={label+"で並べ替え"}>{label}<Icon className="text-muted-foreground"/></Button>;
 }
-function BulkDialog({mode,selected,items,onClose,onCommand}) {
+/** @param {{mode:string,selected:LegacyItem[],items:LegacyItem[],onClose:(success:boolean)=>void,onMutation:(mutation:MasterMutation)=>Promise<unknown>}} props */
+function BulkDialog({mode,selected,items,onClose,onMutation}) {
   const [category,setCategory]=useState("material"),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const removing=mode==="delete";
   const selectedSet=new Set(selected.map(i=>i.id));
   const removedReferences=items.filter(i=>!selectedSet.has(i.id)).reduce((n,i)=>n+i.ingredients.filter(e=>selectedSet.has(e.id)).length,0);
+  /** @param {import("react").FormEvent<HTMLFormElement>} e */
   async function submit(e) {
     e.preventDefault();setBusy(true);setError("");
-    try { await onCommand({action:removing?"bulkDeleteItems":"bulkSetCategory",ids:selected.map(i=>i.id),...(removing?{}:{category})}); onClose(true); }
-    catch(err){setError(err.message);setBusy(false)}
+    try { await onMutation({kind:removing?"delete":"category",run:removing?operations.deleteItems({itemIds:selected.map(i=>i.id)}):operations.updateItemCategories({itemIds:selected.map(i=>i.id),category})}); onClose(true); }
+    catch(err){setError(err instanceof Error?err.message:String(err));setBusy(false)}
   }
   return <Dialog open onOpenChange={open=>{if(!open&&!busy)onClose(false)}}>
     <DialogContent showCloseButton={!busy} className="sm:max-w-md">
@@ -41,18 +48,19 @@ function BulkDialog({mode,selected,items,onClose,onCommand}) {
   </Dialog>
 }
 
-export function ItemMaster({items,refs={},onCommand,onOpenRecipe,disabled=false,ItemIcon,initialEditId=null}) {
-  const [search,setSearch]=useState(""),[category,setCategory]=useState("all"),[sorting,setSorting]=useState([]);
+/** @param {{items:LegacyItem[],refs?:Record<string,number>,onMutation:(mutation:MasterMutation)=>Promise<unknown>,onOpenRecipe:(id:string)=>void,disabled?:boolean,ItemIcon:import("react").ComponentType<{item:LegacyItem,size:number}>,initialEditId?:string|null}} props */
+export function ItemMaster({items,refs={},onMutation,onOpenRecipe,disabled=false,ItemIcon,initialEditId=null}) {
+  const [search,setSearch]=useState(""),[category,setCategory]=useState("all"),[sorting,setSorting]=useState(/** @type {import("@tanstack/react-table").SortingState} */ ([]));
   const [rowSelection,setRowSelection]=useState({}),[pagination,setPagination]=useState({pageIndex:0,pageSize:25});
-  const [editor,setEditor]=useState(()=>initialEditId&&items.some(i=>i.id===initialEditId)?{item:items.find(i=>i.id===initialEditId)}:null),[bulk,setBulk]=useState(null);
-  const columns=useMemo(()=>[
+  const [editor,setEditor]=useState(/** @returns {{item:LegacyItem|null|undefined}|null} */ ()=>initialEditId&&items.some(i=>i.id===initialEditId)?{item:items.find(i=>i.id===initialEditId)}:null),[bulk,setBulk]=useState(/** @type {{mode:string,selected:LegacyItem[]}|null} */ (null));
+  const columns=useMemo(/** @returns {import("@tanstack/react-table").ColumnDef<LegacyItem,unknown>[]} */ ()=>[
     {id:"select",enableSorting:false,enableGlobalFilter:false,header:({table})=><Checkbox aria-label="表示中の行をすべて選択" checked={table.getIsAllPageRowsSelected()?true:table.getIsSomePageRowsSelected()?"indeterminate":false} onCheckedChange={v=>table.toggleAllPageRowsSelected(v===true)}/>,cell:({row})=><Checkbox aria-label={row.original.name+" を選択"} checked={row.getIsSelected()} onCheckedChange={v=>row.toggleSelected(v===true)}/>},
-    {accessorKey:"id",header:({column})=><SortHeader column={column} label="アイテムID"/>,sortingFn:sortText,cell:({getValue})=><code className="font-mono text-xs text-muted-foreground">{getValue()}</code>},
+    {accessorKey:"id",header:({column})=><SortHeader column={column} label="アイテムID"/>,sortingFn:sortText,cell:({getValue})=><code className="font-mono text-xs text-muted-foreground">{String(getValue()??"")}</code>},
     {accessorKey:"name",header:({column})=><SortHeader column={column} label="表示名"/>,sortingFn:sortText,cell:({row})=><div className="flex items-center gap-2"><ItemIcon item={row.original} size={16}/><button className="font-medium text-left hover:underline focus-visible:outline-ring" onClick={()=>setEditor({item:row.original})} disabled={disabled}>{row.original.name}</button></div>},
-    {accessorKey:"category",header:({column})=><SortHeader column={column} label="カテゴリ"/>,cell:({getValue})=>categories[getValue()]??getValue(),filterFn:"equals",sortingFn:(a,b)=>collator.compare(categories[a.original.category]??"",categories[b.original.category]??"")},
-    {accessorKey:"description",header:"説明",enableSorting:false,cell:({getValue})=><span className="block max-w-72 truncate text-muted-foreground" title={getValue()}>{getValue()||"—"}</span>},
-    {id:"ingredients",accessorFn:i=>i.ingredients.length,header:({column})=><SortHeader column={column} label="必要素材"/>,cell:({getValue})=><span className="tabular-nums">{getValue()}</span>},
-    {id:"refs",accessorFn:i=>refs[i.id]??0,header:({column})=><SortHeader column={column} label="参照元"/>,cell:({getValue})=><span className="tabular-nums">{getValue()}</span>},
+    {accessorKey:"category",header:({column})=><SortHeader column={column} label="カテゴリ"/>,cell:({getValue})=>categories[String(getValue())]??String(getValue()),filterFn:"equals",sortingFn:(a,b)=>collator.compare(categories[a.original.category]??"",categories[b.original.category]??"")},
+    {accessorKey:"description",header:"説明",enableSorting:false,cell:({getValue})=><span className="block max-w-72 truncate text-muted-foreground" title={String(getValue()??"")}>{String(getValue()??"")||"—"}</span>},
+    {id:"ingredients",accessorFn:i=>i.ingredients.length,header:({column})=><SortHeader column={column} label="必要素材"/>,cell:({getValue})=><span className="tabular-nums">{String(getValue()??"")}</span>},
+    {id:"refs",accessorFn:i=>refs[i.id]??0,header:({column})=><SortHeader column={column} label="参照元"/>,cell:({getValue})=><span className="tabular-nums">{String(getValue()??"")}</span>},
     {id:"actions",enableSorting:false,enableGlobalFilter:false,header:"操作",cell:({row})=><div className="flex items-center gap-1"><Button variant="outline" size="sm" disabled={disabled} aria-label={row.original.name+" を編集"} onClick={()=>setEditor({item:row.original})}><Pencil/>編集</Button><Button variant="ghost" size="sm" disabled={disabled} aria-label={row.original.name+" のレシピを開く"} onClick={()=>onOpenRecipe(row.original.id)}><Workflow/>レシピ</Button><Button variant="ghost" size="icon-sm" disabled={disabled||items.length===1} aria-label={row.original.name+" を削除"} onClick={()=>setBulk({mode:"delete",selected:[row.original]})}><Trash2/></Button></div>}
   ],[refs,disabled,items.length,onOpenRecipe,ItemIcon]);
   const table=useReactTable({
@@ -66,6 +74,7 @@ export function ItemMaster({items,refs={},onCommand,onOpenRecipe,disabled=false,
   const selected=table.getSelectedRowModel().rows.map(r=>r.original);
   const count=table.getFilteredRowModel().rows.length;
   const first=count?pagination.pageIndex*pagination.pageSize+1:0,last=Math.min(count,(pagination.pageIndex+1)*pagination.pageSize);
+  /** @param {(value:string)=>void} setter @param {string} value */
   const changeFilter=(setter,value)=>{setter(value);setRowSelection({});setPagination(p=>({...p,pageIndex:0}))};
   return <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto p-4 md:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-lg font-semibold">アイテムマスター</h1><Button size="lg" disabled={disabled} onClick={()=>setEditor({item:null})}><Plus/>新規アイテム</Button></div>
@@ -89,7 +98,7 @@ export function ItemMaster({items,refs={},onCommand,onOpenRecipe,disabled=false,
       <span>{count} 件中 {first}–{last} 件を表示（全 {items.length} 件）</span>
       <div className="flex items-center gap-2"><label className="flex items-center gap-2">表示件数<select className={selectClass} value={pagination.pageSize} onChange={e=>table.setPageSize(Number(e.target.value))}>{[10,25,50,100].map(n=><option key={n} value={n}>{n}</option>)}</select></label><Button variant="outline" size="icon" aria-label="前のページ" disabled={!table.getCanPreviousPage()} onClick={()=>table.previousPage()}><ChevronLeft/></Button><span>{pagination.pageIndex+1} / {Math.max(1,table.getPageCount())}</span><Button variant="outline" size="icon" aria-label="次のページ" disabled={!table.getCanNextPage()} onClick={()=>table.nextPage()}><ChevronRight/></Button></div>
     </div>
-    {editor&&<ItemDialog key={editor.item?.id??"new"} item={editor.item} items={items} onClose={()=>setEditor(null)} onCommand={onCommand}/>}
-    {bulk&&<BulkDialog mode={bulk.mode} selected={bulk.selected} items={items} onCommand={onCommand} onClose={success=>{setBulk(null);if(success)setRowSelection({})}}/>}
+    {editor&&<ItemDialog key={editor.item?.id??"new"} item={editor.item} items={items} onClose={()=>setEditor(null)} onMutation={onMutation}/>}
+    {bulk&&<BulkDialog mode={bulk.mode} selected={bulk.selected} items={items} onMutation={onMutation} onClose={success=>{setBulk(null);if(success)setRowSelection({})}}/>}
   </main>
 }

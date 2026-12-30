@@ -1,23 +1,29 @@
+import * as operations from "../../client.js";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog,DialogContent,DialogTitle,DialogDescription,DialogFooter } from "@/components/ui/dialog";
-import { categories, iconLabels, defaultIcon, itemDraft, itemCommand } from "./item-fields";
+import { categories, iconLabels, defaultIcon, itemDraft, itemInput } from "./item-fields";
 
 const selectClass="h-8 w-full rounded-md border border-input bg-input/20 px-2 text-sm focus-visible:outline-ring dark:bg-input/30";
 
-export function ItemDialog({item,items,onClose,onCommand}) {
+/** @typedef {import("./item-fields.js").MasterItem} MasterItem */
+/** @typedef {{run:ReturnType<typeof operations.createItem>,kind?:string}} MasterMutation */
+/** @param {{item?:MasterItem|null,items:MasterItem[],onClose:()=>void,onMutation:(mutation:MasterMutation)=>Promise<unknown>}} props */
+export function ItemDialog({item,items,onClose,onMutation}) {
   const [draft,setDraft]=useState(()=>itemDraft(item));
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
+  /** @param {keyof import("./item-fields.js").ItemDraft} field @param {string} value */
   const set=(field,value)=>setDraft(d=>({...d,[field]:value}));
+  /** @param {import("react").FormEvent<HTMLFormElement>} event */
   async function save(event) {
     event.preventDefault(); if(saving)return; setError("");
     let cmd;
-    try { cmd=itemCommand(draft,item,items); } catch(e) { setError(e.message);return; }
+    try { cmd=itemInput(draft,item,items); } catch(e) { setError(e instanceof Error?e.message:String(e));return; }
     setSaving(true);
-    try { await onCommand(cmd); onClose(); } catch(e) { setError(e.message);setSaving(false); }
+    try { await onMutation({run:item?operations.updateItem({itemId:item.id,patch:cmd}):operations.createItem({item:{...cmd,id:draft.id.trim()},preserveRoot:true})}); onClose(); } catch(e) { setError(e instanceof Error?e.message:String(e));setSaving(false); }
   }
   return <Dialog open onOpenChange={open=>{if(!open&&!saving)onClose()}}>
     <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!saving}>

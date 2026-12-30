@@ -8,7 +8,8 @@
     "start": "node server/local.js",
     "dev": "npm run build && node server/local.js",
     "codegen": "graphql-codegen --config codegen.mjs",
-    "prebuild": "npm run codegen"
+    "prebuild": "npm run codegen",
+    "typecheck": "npm run codegen && tsc -p tsconfig.json"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.2.0",
@@ -33,6 +34,8 @@
   "devDependencies": {
     "@graphql-codegen/cli": "^8.0.1",
     "@graphql-codegen/client-preset": "^7.0.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "typescript": "^7.1.2",
