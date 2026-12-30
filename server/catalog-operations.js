@@ -9,7 +9,7 @@ return normalizeWorkspace(next);},
 next={...p,root:a.id};
 return normalizeWorkspace(next);},
   addItem(p,a){let next=p;
-{if(p.items.some(i=>i.id===a.item.id))throw Error("IDが重複しています");let items=[...p.items,{...makeItem(a.item.id,a.item.name),...a.item}];if(a.parent)items=addIngredient(items,a.parent,a.item.id,a.quantity||1);next={...p,items,root:a.parent||a.preserveRoot===true?p.root:a.item.id};}
+{if(p.items.some(i=>i.id===a.item.id))throw Error("IDが重複しています");let items=[...p.items,{...createItem(a.item.id,a.item.name),...a.item}];if(a.parent)items=addIngredient(items,a.parent,a.item.id,a.quantity||1);next={...p,items,root:a.parent||a.preserveRoot===true?p.root:a.item.id};}
 return normalizeWorkspace(next);},
   updateItem(p,a){let next=p;
 next={...p,items:p.items.map(i=>i.id===a.id?{...i,...a.patch,id:i.id}:i)};
