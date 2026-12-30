@@ -2,8 +2,8 @@ import {decodeLegacyWorkspace,encodeLegacyWorkspace} from "./workspace-codec.js"
 import {createSampleWorkspace} from "./domain.js";
 import {catalogOperations} from "./catalog-operations.js";
 
-import {RevisionConflict} from "./infrastructure/memory-workspace-repository.js";
-export {RevisionConflict,MemoryWorkspaceRepository} from "./infrastructure/memory-workspace-repository.js";
+import {RevisionConflict} from "./application/workspace-repository.js";
+export {RevisionConflict} from "./application/workspace-repository.js";
 
 export class RecipeCatalogService {
   constructor(repository){this.repository=repository;}
