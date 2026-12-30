@@ -9,3 +9,5 @@
 ## アイテムマスターとレシピ編集
 
 マスター画面は `src/components/master/` に分離。TanStack Table は検索、表示順、フィルタ、ページング、行選択のUI状態のみ管理する。個別の追加・更新は既存 `addItem` / `updateItem` のRESTコマンド、複数選択操作は `bulkSetCategory` / `bulkDeleteItems` を使用する。対象の存在確認、最後のアイテムの削除防止、参照の整理と永続化はバックエンドで一括処理する。マスター追加は `preserveRoot: true` で編集中のレシピを維持する。
+
+React Flow の Provider はレシピキャンバスのマウント期間に限定する。ビューポートとノードの計測完了後に表示範囲を調整し、マスター画面では実行しない。パネルの寸法は外側のレイアウト要素で確保する。
