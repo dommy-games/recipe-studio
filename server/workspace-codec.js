@@ -1,3 +1,4 @@
+import {decodeLegacyRecipe,encodeLegacyRecipe} from "./domain/recipe.js";
 // Translate the legacy on-disk and export shape at the workspace boundary.
 // Keep unknown fields and item order so existing imports can round-trip.
 export function decodeLegacyWorkspace(raw){
@@ -16,13 +17,7 @@ function decodeLegacyItem(raw){
   return {
     ...item,
     customAttributes:attributes,
-    recipe:{
-      outputItemId:item.id,
-      outputQuantity:output,
-      craftingDuration:time,
-      craftingStation:station,
-      ingredients:ingredients.map(({id,...ingredient})=>({...ingredient,itemId:id}))
-    }
+    recipe:decodeLegacyRecipe(item.id,{output,time,station,ingredients})
   };
 }
 
@@ -44,9 +39,6 @@ function encodeLegacyItem({recipe,customAttributes,...item}){
   return {
     ...item,
     attributes:customAttributes,
-    output:recipe.outputQuantity,
-    time:recipe.craftingDuration,
-    station:recipe.craftingStation,
-    ingredients:recipe.ingredients.map(({itemId,...ingredient})=>({...ingredient,id:itemId}))
+    ...encodeLegacyRecipe(recipe)
   };
 }
