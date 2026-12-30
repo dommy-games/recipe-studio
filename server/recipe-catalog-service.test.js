@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {RecipeCatalogService,MemoryWorkspaceRepository} from "./recipe-catalog-service.js";
-import {aggregate} from "./domain.js";
+import {calculateMaterialRequirements} from "./domain.js";
 
 test("service updates quantity and rejects stale revisions",async()=>{
   const service=new RecipeCatalogService(new MemoryWorkspaceRepository());
   const initial=await service.read();
   const updated=await service.setQuantity({parent:"steel_sword",child:"steel_ingot",quantity:4},initial.revision);
   assert.notEqual(updated.revision,initial.revision);
-  assert.equal(aggregate(updated.workspace.items,updated.workspace.root).find(x=>x.id==="iron_ore").quantity,8);
+  assert.equal(calculateMaterialRequirements(updated.workspace.items,updated.workspace.root).find(x=>x.id==="iron_ore").quantity,8);
   await assert.rejects(service.setRoot({id:"wood"},initial.revision),{code:"REVISION_CONFLICT"});
   assert.equal((await service.read()).workspace.root,"steel_sword");
 });
