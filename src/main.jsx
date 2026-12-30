@@ -1,10 +1,10 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState,createContext,useContext} from "react";
 import {createRoot} from "react-dom/client";
 import {ReactFlow,Background,Controls,MiniMap,Position,ReactFlowProvider,useReactFlow,useNodesState,useEdgesState} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import flowCss from "@xyflow/react/dist/style.css?inline";
 import {Boxes,Box,Search,Plus,ChevronDown,ChevronRight,PanelLeft,Braces,Download,Upload,CheckCircle2,AlertTriangle,GitBranch,Layers,Gem,Flame,TreePine,Scroll,Leaf,Sword,Hammer,LayoutGrid,Link2,Trash2,Copy,Maximize,Settings2,X,Undo2,Redo2,Database,FileJson,Waypoints,ArrowUpRight,MoreHorizontal,Check,Ellipsis,Minus,Code2,Sun,Moon} from "lucide-react";
 import {getProject,command,emptyProject} from "./client.js";
-import "./style.css";
+import studioCss from "./style.css?inline";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Textarea} from "@/components/ui/textarea";
@@ -104,4 +104,10 @@ class StartupBoundary extends React.Component {
     return this.props.children;
   }
 }
-createRoot(document.getElementById("root")).render(<StartupBoundary><ReactFlowProvider><App/></ReactFlowProvider></StartupBoundary>);
+// Load the two processed CSS bundles from the same authenticated JS response.
+ // This avoids a second stylesheet HTTP request in private hosted environments.
+ const stylesheet=document.createElement("style");
+ stylesheet.dataset.recipeStudio="theme";
+ stylesheet.textContent=flowCss+"\n"+studioCss;
+ document.head.appendChild(stylesheet);
+ createRoot(document.getElementById("root")).render(<StartupBoundary><ReactFlowProvider><App/></ReactFlowProvider></StartupBoundary>);
