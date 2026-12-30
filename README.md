@@ -40,3 +40,12 @@ OpenAPI: `GET /api/openapi.json`
 
 MCPサーバーは未実装。上記HTTP APIを呼ぶツールとして追加可能。
 試作版は単一プロジェクト、ホスト側のアクセス制御を利用し、専用APIキー管理は未実装です。
+
+## UIデザインシステム (v0.2)
+- shadcn/ui の公式 Radix Mira レジストリから Button / Input / Textarea / Badge / Dialog / Tabs を導入し、`src/components/ui/` にローカル管理。
+- React Flow UI の公式 Base Node / Base Handle を `src/components/flow/` に導入。
+- Tailwind CSS 4 と `src/tokens.css` で配色を統一し、ライト・ダークモードを永続化。
+- 左右および下部のパネルをリサイズ可能（ブラウザ内にサイズを保存）。
+- UIロジックとREST APIの境界は維持。追加の防御としてブラウザのクロスオリジン書き込みを拒否し、ホスト版は所有者のみのSitesアクセス制御を使用する。R2未設定の場合はAPIエラーとし、データをメモリ保存で代替しない。
+
+公式コンポーネントのライセンスは `licenses/` を参照。MCP等の外部クライアント向け専用APIキー認証は別途実装が必要です。
