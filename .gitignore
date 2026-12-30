@@ -1,0 +1,9 @@
+node_modules/
+dist/
+server/assets.generated.js
+data/
+.openai/hosting.json
+.env
+.env.*
+.dev.vars
+.dev.vars.*

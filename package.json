@@ -1,0 +1,22 @@
+{
+  "name": "recipe-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "start": "node server/local.js"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "^4.2.0",
+    "@xyflow/react": "^12.10.0",
+    "ajv": "^8.17.1",
+    "jsonata": "^2.1.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}
