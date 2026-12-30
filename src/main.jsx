@@ -95,4 +95,13 @@ function App(){
  <Dialog open={newModal} onOpenChange={setNewModal}><DialogContent className="modal"><DialogTitle>新規アイテム</DialogTitle><DialogDescription>表示名と一意のIDを設定します。</DialogDescription><form className="modal-form" onSubmit={addNew}><label>表示名<Input autoFocus required value={newName} onChange={e=>setNewName(e.target.value)} placeholder="例: 魔法の石"/></label><label>アイテム ID<Input required value={newId} onChange={e=>setNewId(e.target.value)} placeholder="magic_stone" pattern="[A-Za-z0-9_-]+"/></label><label>カテゴリ<select value={newCategory} onChange={e=>setNewCategory(e.target.value)}>{Object.entries(categories).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><Button variant="default" size="lg" className="button primary wide" type="submit"><Plus size={16}/> 作成</Button></form></DialogContent></Dialog>
  </div></Ctx.Provider>
 }
-createRoot(document.getElementById("root")).render(<ReactFlowProvider><App/></ReactFlowProvider>);
+class StartupBoundary extends React.Component {
+  state = {error:null};
+  static getDerivedStateFromError(error){return {error}}
+  componentDidCatch(error,info){console.error("Recipe Studio render failed",error,info.componentStack)}
+  render(){
+    if(this.state.error)return <div role="alert" className="startup-screen"><strong>Recipe Studio を表示できませんでした</strong><p>再読み込みしてください。</p><code>{String(this.state.error.message||this.state.error)}</code><Button onClick={()=>location.reload()}>再読み込み</Button></div>;
+    return this.props.children;
+  }
+}
+createRoot(document.getElementById("root")).render(<StartupBoundary><ReactFlowProvider><App/></ReactFlowProvider></StartupBoundary>);
