@@ -1,21 +1,6 @@
-export const defaultSchema={type:"array",items:{type:"object",required:["id","name","ingredients"],properties:{id:{type:"string"},name:{type:"string"},ingredients:{type:"array"}}}};
-export const createItem=(id,name,category="material",icon="box")=>({id,name,category,icon,output:1,time:0,station:"",description:"",attributes:{},ingredients:[]});
-const item=(id,name,category,icon,attrs={})=>({...createItem(id,name,category,icon),...attrs});
-export const createSampleWorkspace=()=>({version:1,root:"steel_sword",items:[
- item("steel_sword","鋼鉄の剣","product","sword",{time:12,station:"鍛冶台",description:"鋼鉄の刃を備えた片手剣。",attributes:{rarity:"uncommon",attack:24},ingredients:[{id:"steel_ingot",quantity:3},{id:"sword_handle",quantity:1}]}),
- item("steel_ingot","鋼鉄インゴット","component","layers",{time:5,station:"精錬炉",ingredients:[{id:"iron_ore",quantity:2},{id:"coal",quantity:1}]}),
- item("sword_handle","剣の柄","component","hammer",{time:3,station:"作業台",ingredients:[{id:"wood",quantity:2},{id:"leather",quantity:1}]}),
- item("iron_ore","鉄鉱石","material","gem"),item("coal","石炭","material","flame"),item("wood","木材","material","tree"),item("leather","革","material","scroll"),
- item("iron_dagger","鉄の短剣","product","sword",{ingredients:[{id:"steel_ingot",quantity:1},{id:"sword_handle",quantity:1}]}),
- item("copper_ore","銅鉱石","material","gem"),item("fiber","繊維","material","leaf")
-],schema:JSON.stringify(defaultSchema,null,2),expression:"$",mode:"flat"});
-export const indexItemsById=items=>new Map(items.map(i=>[i.id,i]));
-export function hasDependencyPath(items,start,target){const m=indexItemsById(items),seen=new Set();function walk(id){if(id===target)return true;if(seen.has(id))return false;seen.add(id);return (m.get(id)?.ingredients||[]).some(e=>walk(e.id));}return walk(start);}
-export function validateRecipeCatalog(items){const errors=[],m=indexItemsById(items);if(m.size!==items.length)errors.push("ID が重複しています");for(const i of items){if(!i.id||!i.name)errors.push("ID と名前は必須です");if(!Number.isFinite(i.output)||i.output<=0)errors.push(i.name+": 生産数は正数");for(const e of i.ingredients){if(!m.has(e.id))errors.push(i.name+": 参照先 "+e.id+" がありません");if(!Number.isFinite(e.quantity)||e.quantity<=0)errors.push(i.name+": 数量は正数");if(hasDependencyPath(items,e.id,i.id))errors.push(i.name+" → "+e.id+": 循環参照");}}return [...new Set(errors)];}
-export function addIngredient(items,parent,child,quantity=1){if(!items.some(i=>i.id===parent)||!items.some(i=>i.id===child))throw Error("アイテムがありません");if(hasDependencyPath(items,child,parent))throw Error("循環参照になるため接続できません");return items.map(i=>i.id!==parent?i:{...i,ingredients:i.ingredients.some(e=>e.id===child)?i.ingredients.map(e=>e.id===child?{...e,quantity:e.quantity+quantity}:e):[...i.ingredients,{id:child,quantity}]});}
-export function expandRecipeTree(items,root,quantity=1,collapsed=new Set()){const m=indexItemsById(items);let count=0;function go(id,q,path,anc,amount,parent){if(++count>5000)throw Error("展開上限を超えました");const i=m.get(id);if(!i)throw Error("不明な参照: "+id);if(anc.has(id))throw Error("循環参照: "+id);const next=new Set(anc).add(id);return {item:i,id,path,parent,quantity:q,total:amount,children:collapsed.has(path)?[]:i.ingredients.map(e=>go(e.id,e.quantity,path+"/"+encodeURIComponent(e.id),next,amount/i.output*e.quantity,id))};}return go(root,quantity,encodeURIComponent(root),new Set(),quantity,null);}
-export function calculateMaterialRequirements(items,root,q=1){const result=new Map(),t=expandRecipeTree(items,root,q);function walk(n){if(!n.children.length)result.set(n.id,(result.get(n.id)||0)+n.total);else n.children.forEach(walk);}walk(t);return [...result].map(([id,quantity])=>({id,name:items.find(i=>i.id===id).name,quantity}));}
-export function normalizeWorkspace(raw){if(!raw||!Array.isArray(raw.items)||!raw.items.length)throw Error("Recipe Studio プロジェクト形式が必要です");const items=raw.items.map(i=>{if(typeof i.id!=="string"||typeof i.name!=="string"||!Array.isArray(i.ingredients))throw Error("アイテム形式が不正です");return {...createItem(i.id,i.name),...i}});const errors=validateRecipeCatalog(items);if(errors.length)throw Error(errors[0]);return {...createSampleWorkspace(),...raw,items,root:items.some(i=>i.id===raw.root)?raw.root:items[0].id};}
-
-// Compatibility exports for the legacy API and clients during migration.
-export {createSampleWorkspace as seed, createItem as makeItem, indexItemsById as mapItems, hasDependencyPath as reaches, validateRecipeCatalog as validate, normalizeWorkspace as normalize, expandRecipeTree as tree, calculateMaterialRequirements as aggregate};
+// Compatibility facade while existing clients migrate to domain modules.
+export {createItem,createItem as makeItem} from "./domain/item.js";
+export {indexItemsById,indexItemsById as mapItems,hasDependencyPath,hasDependencyPath as reaches,validateRecipeCatalog,validateRecipeCatalog as validate,addIngredient} from "./domain/recipe-catalog.js";
+export {expandRecipeTree,expandRecipeTree as tree} from "./domain/recipe-tree.js";
+export {calculateMaterialRequirements,calculateMaterialRequirements as aggregate} from "./domain/material-requirements.js";
+export {defaultSchema,createSampleWorkspace,createSampleWorkspace as seed,normalizeWorkspace,normalizeWorkspace as normalize} from "./domain/workspace.js";
