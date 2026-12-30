@@ -1,4 +1,4 @@
-import {seed} from "./domain.js";
+import {createSampleWorkspace} from "./domain.js";
 import {catalogOperations} from "./catalog-operations.js";
 
 export class RevisionConflict extends Error {
@@ -21,7 +21,7 @@ export class RecipeCatalogService {
   constructor(repository){this.repository=repository;}
   async read(){
     const state=await this.repository.read();
-    return {...state,workspace:state.workspace??seed()};
+    return {...state,workspace:state.workspace??createSampleWorkspace()};
   }
   async #change(operation,args,expectedRevision){
     const state=await this.read();
