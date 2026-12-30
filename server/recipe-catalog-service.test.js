@@ -1,3 +1,4 @@
+import {encodeLegacyWorkspace} from "./workspace-codec.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {RecipeCatalogService,MemoryWorkspaceRepository} from "./recipe-catalog-service.js";
@@ -8,9 +9,10 @@ test("service updates quantity and rejects stale revisions",async()=>{
   const initial=await service.read();
   const updated=await service.setQuantity({parent:"steel_sword",child:"steel_ingot",quantity:4},initial.revision);
   assert.notEqual(updated.revision,initial.revision);
-  assert.equal(calculateMaterialRequirements(updated.workspace.items,updated.workspace.root).find(x=>x.id==="iron_ore").quantity,8);
+  const legacy=encodeLegacyWorkspace(updated.workspace);
+  assert.equal(calculateMaterialRequirements(legacy.items,legacy.root).find(x=>x.id==="iron_ore").quantity,8);
   await assert.rejects(service.setRoot({id:"wood"},initial.revision),{code:"REVISION_CONFLICT"});
-  assert.equal((await service.read()).workspace.root,"steel_sword");
+  assert.equal((await service.read()).workspace.editorSettings.selectedRootItemId,"steel_sword");
 });
 
 test("concurrent writers cannot both commit",async()=>{
