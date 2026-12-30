@@ -22,3 +22,19 @@ test("Mira and React Flow JSX renders without a global React",async()=>{
   assert.match(html,/data-panel-group/);
  }finally{await vite.close()}
 });
+
+test("output tabs have separate tab panels and explicit vertical layout",async()=>{
+ const vite=await createServer({optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},appType:"custom"});
+ try{
+  const {OutputTabs,OutputTabPanel}=await vite.ssrLoadModule("/src/components/output-tabs.jsx");
+  const html=renderToStaticMarkup(createElement(OutputTabs,{value:"json",errorCount:0},
+    createElement(OutputTabPanel,{value:"json"},"JSON内容"),
+    createElement(OutputTabPanel,{value:"materials"},"原材料")));
+  assert.match(html,/data-slot="tabs"[^>]+class="[^"]*flex-col/);
+  assert.match(html,/data-slot="tabs-list"[^>]+class="[^"]*h-9[^"]*shrink-0/);
+  assert.match(html,/data-orientation="horizontal"/);
+  assert.match(html,/aria-selected="true"[^>]+data-state="active"/);
+  assert.match(html,/JSON内容/);
+  assert.match(html,/role="tabpanel"/);
+ }finally{await vite.close()}
+});
