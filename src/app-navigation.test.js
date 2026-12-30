@@ -4,8 +4,9 @@ import { Window } from "happy-dom";
 import {readFileSync} from "node:fs";
 import { createServer } from "vite";
 import { createElement, act } from "react";
-import { seed } from "../server/domain.js";
-import { createApi } from "../server/api.js";
+import {createGraphqlApi} from "../server/presentation/graphql-api.js";
+import {RecipeCatalogService} from "../server/application/recipe-catalog-service.js";
+import {MemoryWorkspaceRepository} from "../server/infrastructure/memory-workspace-repository.js";
 
 test("actual App transitions master → recipe → master → recipe",async()=>{
   const window=new Window({url:"http://recipe-studio.test/"});
@@ -29,10 +30,10 @@ test("actual App transitions master → recipe → master → recipe",async()=>{
   const globals={window,document:window.document,navigator:window.navigator,localStorage:window.localStorage,HTMLElement:window.HTMLElement,Element:window.Element,Node:window.Node,SVGElement:window.SVGElement,MouseEvent:window.MouseEvent,Event:window.Event,ResizeObserver:TestResizeObserver,MutationObserver:window.MutationObserver,DOMMatrixReadOnly:window.DOMMatrixReadOnly,getComputedStyle:window.getComputedStyle.bind(window),requestAnimationFrame:window.requestAnimationFrame.bind(window),cancelAnimationFrame:window.cancelAnimationFrame.bind(window),IS_REACT_ACT_ENVIRONMENT:true};
   const previous=new Map(Object.keys(globals).map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
-  let project=seed();
-  const api=createApi({get:async()=>project,put:async p=>{project=p}});
+  const service=new RecipeCatalogService(new MemoryWorkspaceRepository());
+  const api=createGraphqlApi(service);
   const oldFetch=globalThis.fetch;
-  globalThis.fetch=(path,options)=>api(new Request(new URL(path,window.location.href),options));
+  globalThis.fetch=(path,options)=>api.fetch(new Request(new URL(path,window.location.href),options));
   const vite=await createServer({optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,ws:false,hmr:false,watch:null},appType:"custom"});
   let root;
   try {
@@ -62,6 +63,31 @@ test("actual App transitions master → recipe → master → recipe",async()=>{
     await act(async()=>{await new Promise(r=>setTimeout(r,120))});
     assert.equal(mount.querySelectorAll(".react-flow__node").length,1,mount.textContent);
     assert.match(mount.querySelector("main h1").textContent,/鉄鉱石/);
+    const button=label=>mount.querySelector('[aria-label="'+label+'"]');
+    const settle=()=>act(async()=>{await new Promise(r=>setTimeout(r,120))});
+    await act(async()=>button("元に戻す").click());
+    await settle();
+    assert.equal(mount.querySelectorAll(".react-flow__node").length,7);
+    await act(async()=>button("やり直し").click());
+    await settle();
+    assert.equal(mount.querySelectorAll(".react-flow__node").length,1);
+    const station=mount.querySelector('input[placeholder="例: 鍛冶台"]');
+    assert.ok(station);
+    const setValue=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,"value").set;
+    const editStation=value=>{
+      setValue.call(station,value);
+      station.dispatchEvent(new window.Event("input",{bubbles:true}));
+    };
+    await act(async()=>{editStation("first");editStation("second")});
+    await settle();
+    const saved=await service.read();
+    assert.equal(saved.workspace.catalog.items.find(i=>i.id===saved.workspace.editorSettings.selectedRootItemId).recipe.craftingStation,"second");
+    const before=await service.read();
+    const external=await service.selectRootItem({itemId:before.workspace.catalog.items.find(i=>i.id!==before.workspace.editorSettings.selectedRootItemId).id},before.revision);
+    await act(async()=>button("元に戻す").click());
+    await settle();
+    assert.match(mount.textContent,/API保存エラー/);
+    assert.equal((await service.read()).revision,external.revision);
     await act(async()=>nav("アイテムマスター").click());
     assert.ok(mount.querySelector('[aria-label="アイテムマスター一覧"]'));
   }finally{
