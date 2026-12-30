@@ -1,0 +1,17 @@
+services:
+  verify:
+    build:
+      context: .
+      dockerfile: Dockerfile.verify
+    container_name: recipe-studio-verify
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    volumes:
+      - workspace:/workspace
+      - github-auth:/root/.config/gh
+      - npm-cache:/root/.npm
+volumes:
+  workspace:
+  github-auth:
+  npm-cache:
