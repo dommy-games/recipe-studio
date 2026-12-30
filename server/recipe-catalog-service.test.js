@@ -1,7 +1,8 @@
 import {encodeLegacyWorkspace} from "./workspace-codec.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {RecipeCatalogService,MemoryWorkspaceRepository} from "./recipe-catalog-service.js";
+import {RecipeCatalogService} from "./recipe-catalog-service.js";
+import {MemoryWorkspaceRepository} from "./infrastructure/memory-workspace-repository.js";
 import {calculateMaterialRequirements} from "./domain.js";
 
 test("service updates quantity and rejects stale revisions",async()=>{
