@@ -8,4 +8,3 @@ export class MemoryWorkspaceRepository {
     return structuredClone(this.state);
   }
 }
-
